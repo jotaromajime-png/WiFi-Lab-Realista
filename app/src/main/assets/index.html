@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; connect-src 'none'; img-src 'self' data:">
+<title>WiFi Lab Realista</title>
+<style>
+:root{color-scheme:dark;--bg:#07110e;--panel:#10221b;--line:#28513e;--green:#65f2a1;--muted:#a2b9ad;--red:#ff7373;--amber:#ffd166}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#123326,#07110e 55%);color:#e8fff0;font:15px system-ui}
+header{padding:18px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#081610ee;backdrop-filter:blur(8px);z-index:2}
+h1{font-size:20px;margin:0;color:var(--green)}header small{color:var(--muted)}
+nav{display:flex;gap:7px;overflow:auto;padding:10px;background:#091710;position:sticky;top:65px;z-index:2}
+button,select,input{font:inherit;border-radius:9px;border:1px solid var(--line);padding:10px;background:#0a1912;color:#e8fff0}
+button{cursor:pointer}button.active,button.primary{background:#174c32;border-color:#3c9c68;color:white}
+main{padding:12px;max-width:900px;margin:auto}.page{display:none}.page.active{display:block}
+.card{background:linear-gradient(145deg,#12271e,#0b1a13);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+h2{font-size:17px;color:var(--green);margin:0 0 12px}h3{font-size:15px;margin:8px 0;color:#d6ffe5}
+label{display:block;color:var(--muted);margin:10px 0 5px}input,select{width:100%}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{font-size:23px;color:var(--green);font-weight:700}.muted{color:var(--muted);font-size:13px}.bar{height:9px;background:#1b3528;border-radius:20px;overflow:hidden}.bar span{display:block;height:100%;background:var(--green);width:0}
+.log{background:#050d09;border:1px solid #1c3a2b;border-radius:10px;padding:10px;height:180px;overflow:auto;font:12px ui-monospace,monospace;color:#a8e8bf}
+.pill{display:inline-block;padding:4px 8px;border:1px solid var(--line);border-radius:20px;color:var(--amber);font-size:12px}
+.warn{border-left:3px solid var(--amber);padding:8px 10px;background:#2b2512;color:#ffe8a6;font-size:13px}
+.good{color:var(--green)}.bad{color:var(--red)}.full{width:100%;margin-top:10px}
+footer{padding:20px;text-align:center;color:var(--muted);font-size:12px}
+@media(max-width:520px){.row{grid-template-columns:1fr}nav button{white-space:nowrap}}
+</style></head><body>
+<header><h1>◉ WiFi LAB / REALISTA 2.0</h1><small>Laboratorio offline · escenarios sintéticos · resultados reproducibles</small></header>
+<nav>
+<button class="active" data-tab="panel">Panel</button><button data-tab="attack">Motor de pruebas</button><button data-tab="audit">Auditoría</button><button data-tab="defense">Blue Team</button><button data-tab="logs">Evidencias</button>
+</nav><main>
+<section id="panel" class="page active">
+<div class="card"><h2>Estado del núcleo</h2><div class="row"><div><div class="stat" id="core">ACTIVO</div><div class="muted">Motor local JavaScript</div></div><div><div class="stat">OFFLINE</div><div class="muted">Sin permisos de red</div></div></div>
+<p class="warn">Todos los objetivos son redes ficticias. No se realizan conexiones, escaneos ni ataques Wi-Fi reales.</p></div>
+<div class="card"><h2>Escenario de laboratorio</h2><label>Perfil</label><select id="scenario"><option value="weak">Casa-Invitados · WPA2 · clave débil sintética</option><option value="medium">Oficina-Lab · WPA2 · clave media sintética</option><option value="strong">Laboratorio-2030 · WPA3 · clave robusta sintética</option></select>
+<div class="row"><div><label>Protocolo</label><div id="protocol" class="pill">WPA2-Personal</div></div><div><label>Riesgo estimado</label><div id="risk" class="pill">Alto</div></div></div>
+<p class="muted" id="scenarioDesc">Escenario diseñado para mostrar por qué las claves cortas son vulnerables.</p>
+<button class="primary full" id="loadScenario">Cargar escenario</button></div>
+<div class="card"><h2>Última ejecución</h2><div class="row"><div><div class="stat" id="lastAttempts">—</div><div class="muted">intentos del modelo</div></div><div><div class="stat" id="lastTime">—</div><div class="muted">tiempo simulado</div></div></div><div class="bar"><span id="progress"></span></div><p class="muted" id="lastResult">Todavía no se ejecutaron pruebas.</p></div>
+</section>
+<section id="attack" class="page"><div class="card"><h2>Motor de pruebas controladas</h2><p class="muted">El motor trabaja con un objetivo sintético oculto dentro del escenario. No recibe SSID, BSSID, captura ni contraseña de una red real.</p>
+<label>Modelo de prueba</label><select id="mode"><option value="dictionary">Diccionario conceptual</option><option value="brute">Fuerza bruta conceptual</option><option value="policy">Prueba de política de contraseña</option></select>
+<label>Velocidad hipotética del laboratorio (pruebas/segundo)</label><input id="speed" type="number" min="10" max="1000000" value="5000">
+<button class="primary full" id="runAttack">▶ Ejecutar simulación</button><p id="attackResult" class="muted">En espera.</p><div class="log" id="attackLog">[CORE] Motor inicializado.</div></div></section>
+<section id="audit" class="page"><div class="card"><h2>Auditor local de contraseña</h2><p class="muted">Analiza en este teléfono lo que escribas. No se guarda ni se transmite.</p>
+<label>Contraseña de prueba</label><input id="password" type="password" autocomplete="off" placeholder="Escribe una clave de laboratorio">
+<button id="showPass" class="full">Mostrar / ocultar</button><button id="auditPass" class="primary full">Analizar fortaleza</button>
+<h3 id="grade">Sin analizar</h3><div class="bar"><span id="strengthBar"></span></div><p id="auditText" class="muted">Se evalúan longitud, variedad de caracteres y patrones comunes.</p></div></section>
+<section id="defense" class="page"><div class="card"><h2>Blue Team · Controles defensivos</h2><p class="muted">Activa controles y vuelve a ejecutar el escenario para comparar el riesgo del modelo.</p>
+<label><input type="checkbox" id="longkey" style="width:auto"> Clave aleatoria de 16+ caracteres</label>
+<label><input type="checkbox" id="wpa3" style="width:auto"> WPA3 / modo seguro cuando esté disponible</label>
+<label><input type="checkbox" id="wps" style="width:auto" checked> WPS habilitado (desmarcar para desactivarlo)</label>
+<label><input type="checkbox" id="guest" style="width:auto"> Red de invitados aislada</label>
+<button class="primary full" id="applyDefense">Aplicar controles al escenario</button><h3 id="defenseScore">Postura: por evaluar</h3><p id="defenseText" class="muted">Los cambios modifican el riesgo estimado del escenario, no un router real.</p></div></section>
+<section id="logs" class="page"><div class="card"><h2>Bitácora verificable</h2><p class="muted">Eventos generados localmente durante esta sesión.</p><div class="log" id="mainLog"></div><button class="full" id="export">Exportar evidencia .txt</button><button class="full" id="clear">Limpiar bitácora</button></div></section>
+</main><footer>WiFi Lab Realista 2.0 · Sin acceso a redes · Sin captura de tráfico · Uso educativo</footer>
+<script>
+const $=id=>document.getElementById(id);let current='weak',events=[],last=null;
+const profiles={
+weak:{protocol:'WPA2-Personal',risk:'Alto',desc:'Clave sintética corta y predecible. El modelo debería encontrarla rápidamente.',secret:'casa1234',space:1e5},
+medium:{protocol:'WPA2-Personal',risk:'Medio',desc:'Clave sintética con variedad moderada. La búsqueda conceptual requiere más trabajo.',secret:'Nube!47Rio',space:1e9},
+strong:{protocol:'WPA3-Personal',risk:'Bajo',desc:'Clave sintética larga y aleatoria. El escenario está diseñado para resistir el presupuesto de prueba.',secret:'vQ9!mZ2#rT8@Lp6$xW',space:1e25}};
+function log(msg){let t=new Date().toLocaleTimeString();events.push(`[${t}] ${msg}`);$('mainLog').textContent=events.join('\\n');$('mainLog').scrollTop=$('mainLog').scrollHeight;$('attackLog').textContent=events.slice(-12).join('\\n')}
+function load(){current=$('scenario').value;let p=profiles[current];$('protocol').textContent=p.protocol;$('risk').textContent=p.risk;$('scenarioDesc').textContent=p.desc;log('Escenario cargado: '+current+' ('+p.protocol+').');}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.page').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.tab).classList.add('active')});
+$('loadScenario').onclick=load;load();
+$('runAttack').onclick=()=>{
+let p=profiles[current],speed=Math.max(10,Math.min(1e6,Number($('speed').value)||5000)),mode=$('mode').value;
+let budget=mode==='dictionary'?Math.min(50000,p.space):mode==='brute'?Math.min(2e6,p.space):1000;
+let found=mode==='policy'?p.secret.length>=14: p.space<=budget;
+let attempts=found?(current==='weak'?137:current==='medium'?Math.min(budget,740000):budget):budget;
+let seconds=attempts/speed;let duration=seconds<1?(seconds*1000).toFixed(1)+' ms':seconds<60?seconds.toFixed(1)+' s':(seconds/60).toFixed(1)+' min';
+last={mode,attempts,seconds,found,scenario:current};$('lastAttempts').textContent=attempts.toLocaleString('es-CL');$('lastTime').textContent=duration;$('progress').style.width=found?'100%':Math.min(95,attempts/2e6*100)+'%';
+$('lastResult').textContent=found?'El modelo encontró la clave sintética del escenario.':'El presupuesto de prueba terminó sin encontrar la clave sintética.';
+$('attackResult').textContent=$('lastResult').textContent+' No es una prueba contra Wi-Fi real.';
+log(`SIMULACIÓN ${mode}: ${attempts} intentos; ${duration}; ${found?'hallazgo sintético':'sin hallazgo'}; escenario=${current}.`);
+};
+$('showPass').onclick=()=>{$('password').type=$('password').type==='password'?'text':'password'};
+$('auditPass').onclick=()=>{let s=$('password').value;if(!s){$('auditText').textContent='Introduce una contraseña de prueba.';return}
+let score=0;score+=Math.min(40,s.length*2.5);if(/[a-z]/.test(s)&&/[A-Z]/.test(s))score+=15;if(/[0-9]/.test(s))score+=15;if(/[^A-Za-z0-9]/.test(s))score+=20;if(/(.)\\1{2,}|1234|password|qwerty|admin/i.test(s))score-=35;score=Math.max(0,Math.min(100,Math.round(score)));
+let grade=score<35?'Débil':score<65?'Moderada':score<85?'Buena':'Fuerte';$('grade').textContent=grade+' · '+score+'/100';$('strengthBar').style.width=score+'%';$('auditText').textContent=`Longitud: ${s.length}. La puntuación es una heurística local, no una garantía criptográfica.`;log('Auditoría local ejecutada: '+grade+' ('+score+'/100). Contraseña no registrada.');$('password').value='';};
+$('applyDefense').onclick=()=>{let score=0;score+= $('longkey').checked?35:0;score+=$('wpa3').checked?30:0;score+=!$('wps').checked?20:0;score+=$('guest').checked?15:0;let grade=score>=80?'Robusta':score>=50?'Intermedia':'Débil';$('defenseScore').textContent='Postura: '+grade+' · '+score+'/100';$('defenseText').textContent='Controles aplicados al modelo local. '+(score>=80?'Buena reducción de exposición en este escenario.':'Aún hay controles recomendados pendientes.');log('Blue Team: controles aplicados; postura '+grade+' ('+score+'/100).');};
+$('export').onclick=()=>{let blob=new Blob([`WiFi Lab Realista - Evidencia local\\n${events.join('\\n')}\\n`],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='wifi-lab-evidencia.txt';a.click();URL.revokeObjectURL(a.href)};
+$('clear').onclick=()=>{events=[];$('mainLog').textContent='';$('attackLog').textContent='[CORE] Bitácora vacía.';};
+log('Núcleo local listo. No se solicitan permisos de red.');
+</script></body></html>
