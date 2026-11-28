@@ -24,7 +24,7 @@ footer{padding:20px;text-align:center;color:var(--muted);font-size:12px}
 </style></head><body>
 <header><h1>◉ WiFi LAB / REALISTA 2.0</h1><small>Laboratorio offline · escenarios sintéticos · resultados reproducibles</small></header>
 <nav>
-<button class="active" data-tab="panel">Panel</button><button data-tab="attack">Motor de pruebas</button><button data-tab="audit">Auditoría</button><button data-tab="defense">Blue Team</button><button data-tab="logs">Evidencias</button>
+<button class="active" data-tab="panel">Panel</button><button data-tab="realwifi">WiFi real</button><button data-tab="attack">Motor de pruebas</button><button data-tab="audit">Auditoría</button><button data-tab="defense">Blue Team</button><button data-tab="logs">Evidencias</button>
 </nav><main>
 <section id="panel" class="page active">
 <div class="card"><h2>Estado del núcleo</h2><div class="row"><div><div class="stat" id="core">ACTIVO</div><div class="muted">Motor local JavaScript</div></div><div><div class="stat">OFFLINE</div><div class="muted">Sin permisos de red</div></div></div>
@@ -34,6 +34,15 @@ footer{padding:20px;text-align:center;color:var(--muted);font-size:12px}
 <p class="muted" id="scenarioDesc">Escenario diseñado para mostrar por qué las claves cortas son vulnerables.</p>
 <button class="primary full" id="loadScenario">Cargar escenario</button></div>
 <div class="card"><h2>Última ejecución</h2><div class="row"><div><div class="stat" id="lastAttempts">—</div><div class="muted">intentos del modelo</div></div><div><div class="stat" id="lastTime">—</div><div class="muted">tiempo simulado</div></div></div><div class="bar"><span id="progress"></span></div><p class="muted" id="lastResult">Todavía no se ejecutaron pruebas.</p></div>
+</section>
+<section id="realwifi" class="page">
+<div class="card"><h2>Escáner Wi-Fi · medición Android</h2>
+<p class="muted">Consulta los resultados entregados por Android WifiManager. No se inventan redes. Android puede limitar la frecuencia de escaneo y devolver resultados almacenados en caché.</p>
+<div class="row"><div><div class="stat" id="realCount">—</div><div class="muted">redes observadas</div></div><div><div class="stat" id="realState">SIN MEDIR</div><div class="muted">estado del escáner</div></div></div>
+<button class="primary full" id="scanReal">Solicitar escaneo Wi-Fi real</button>
+<p id="realInfo" class="muted">Pulsa para solicitar los permisos Android necesarios y consultar las redes visibles.</p>
+<div id="realNetworks"></div><p class="muted" id="realTimestamp"></p></div>
+<div class="card"><h2>Calidad de medición</h2><p class="muted">La antigüedad de cada resultado se muestra para distinguir datos recientes de resultados almacenados. SSID ocultos no pueden recuperarse mágicamente: solo se informa cuando Android devuelve una observación sin nombre.</p></div>
 </section>
 <section id="attack" class="page"><div class="card"><h2>Motor de pruebas controladas</h2><p class="muted">El motor trabaja con un objetivo sintético oculto dentro del escenario. No recibe SSID, BSSID, captura ni contraseña de una red real.</p>
 <label>Modelo de prueba</label><select id="mode"><option value="dictionary">Diccionario conceptual</option><option value="brute">Fuerza bruta conceptual</option><option value="policy">Prueba de política de contraseña</option></select>
@@ -79,5 +88,24 @@ let grade=score<35?'Débil':score<65?'Moderada':score<85?'Buena':'Fuerte';$('gra
 $('applyDefense').onclick=()=>{let score=0;score+= $('longkey').checked?35:0;score+=$('wpa3').checked?30:0;score+=!$('wps').checked?20:0;score+=$('guest').checked?15:0;let grade=score>=80?'Robusta':score>=50?'Intermedia':'Débil';$('defenseScore').textContent='Postura: '+grade+' · '+score+'/100';$('defenseText').textContent='Controles aplicados al modelo local. '+(score>=80?'Buena reducción de exposición en este escenario.':'Aún hay controles recomendados pendientes.');log('Blue Team: controles aplicados; postura '+grade+' ('+score+'/100).');};
 $('export').onclick=()=>{let blob=new Blob([`WiFi Lab Realista - Evidencia local\\n${events.join('\\n')}\\n`],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='wifi-lab-evidencia.txt';a.click();URL.revokeObjectURL(a.href)};
 $('clear').onclick=()=>{events=[];$('mainLog').textContent='';$('attackLog').textContent='[CORE] Bitácora vacía.';};
-log('Núcleo local listo. No se solicitan permisos de red.');
+
+function safeText(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function renderRealScan(raw){
+ let data;try{data=typeof raw==='string'?JSON.parse(raw):raw;}catch(e){$('realState').textContent='ERROR';$('realInfo').textContent='Respuesta Android no válida.';return;}
+ $('realState').textContent=(data.status||'desconocido').toUpperCase();
+ if(data.status==='permission_required'){$('realInfo').textContent='Faltan permisos de ubicación/dispositivos cercanos. Autoriza el acceso para consultar el escáner.';$('realCount').textContent='—';return;}
+ if(data.status==='wifi_disabled'){$('realInfo').textContent='Activa Wi-Fi en Android y vuelve a solicitar el escaneo.';$('realCount').textContent='0';return;}
+ if(data.status==='location_disabled'){$('realInfo').textContent='Activa los servicios de ubicación de Android. El sistema los exige para entregar resultados de escaneo.';$('realCount').textContent='—';return;}
+ if(data.status!=='ok'){$('realInfo').textContent=data.detail||'No fue posible leer resultados.';return;}
+ const nets=data.networks||[];$('realCount').textContent=String(nets.length);
+ $('realInfo').textContent='Fuente: '+data.source+'. Solicitud de nuevo escaneo: '+(data.scan_started?'aceptada':'limitada o no aceptada por Android')+'. Los resultados mostrados son los que Android entregó.';
+ $('realTimestamp').textContent='Lectura: '+new Date(data.captured_at_ms||Date.now()).toLocaleString()+' · La antigüedad por red se indica individualmente.';
+ $('realNetworks').innerHTML=nets.length?nets.map(n=>'<div class="card"><h3>'+safeText(n.ssid)+'</h3><div class="row"><div><span class="muted">Señal</span><div class="stat">'+safeText(n.rssi_dbm)+' dBm</div></div><div><span class="muted">Canal / frecuencia</span><div class="stat">'+safeText(n.channel)+' / '+safeText(n.frequency_mhz)+' MHz</div></div></div><p class="muted">BSSID: '+safeText(n.bssid)+'<br>Seguridad: '+safeText(n.capabilities)+'<br>Antigüedad: '+safeText(n.age_seconds)+' s'+(n.hidden_or_blank_ssid?' · SSID no anunciado':'')+'</p></div>').join(''):'<p class="muted">Android no entregó redes en esta lectura. Reintenta más tarde; el sistema limita los escaneos.</p>';
+ log('Lectura Wi-Fi Android: '+nets.length+' redes devueltas; datos observados, no simulados.');
+}
+window.onNativeWifiScan=renderRealScan;
+window.onNativeWifiPermissionResult=function(granted){$('realInfo').textContent=granted?'Permisos concedidos. Solicitando lectura Wi-Fi...':'Permisos denegados. El escáner real no puede consultar resultados.';if(granted)setTimeout(()=>{if(window.AndroidWifi)renderRealScan(AndroidWifi.scanWifi());},250);};
+$('scanReal').onclick=()=>{if(!window.AndroidWifi){$('realInfo').textContent='Esta función requiere la aplicación Android instalada; no se muestran datos ficticios en navegador.';return;}let data=JSON.parse(AndroidWifi.scanWifi());if(data.status==='permission_required'){AndroidWifi.requestWifiPermissions();}else{renderRealScan(data);}};
+
+log('Núcleo local listo. Escáner real disponible con permisos Android; ataques permanecen simulados.');
 </script></body></html>
