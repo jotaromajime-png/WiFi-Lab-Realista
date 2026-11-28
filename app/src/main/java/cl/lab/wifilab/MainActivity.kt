@@ -134,7 +134,7 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun requestWifiPermissions() {
             runOnUiThread {
-                if (hasWifiPermissions()) publishScanResults() else requestWifiPermissions()
+                if (hasWifiPermissions()) publishScanResults() else this@MainActivity.requestWifiPermissions()
             }
         }
 
