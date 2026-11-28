@@ -24,7 +24,7 @@ footer{padding:20px;text-align:center;color:var(--muted);font-size:12px}
 </style></head><body>
 <header><h1>◉ WiFi LAB / REALISTA 2.0</h1><small>Laboratorio offline · escenarios sintéticos · resultados reproducibles</small></header>
 <nav>
-<button class="active" data-tab="panel">Panel</button><button data-tab="realwifi">WiFi real</button><button data-tab="attack">Motor de pruebas</button><button data-tab="audit">Auditoría</button><button data-tab="defense">Blue Team</button><button data-tab="logs">Evidencias</button>
+<button class="active" data-tab="panel">Panel</button><button data-tab="realwifi">WiFi real</button><button data-tab="labmodules">Módulos</button><button data-tab="attack">Motor de pruebas</button><button data-tab="audit">Auditoría</button><button data-tab="defense">Blue Team</button><button data-tab="logs">Evidencias</button>
 </nav><main>
 <section id="panel" class="page active">
 <div class="card"><h2>Estado del núcleo</h2><div class="row"><div><div class="stat" id="core">ACTIVO</div><div class="muted">Motor local JavaScript</div></div><div><div class="stat">OFFLINE</div><div class="muted">Sin permisos de red</div></div></div>
@@ -44,6 +44,17 @@ footer{padding:20px;text-align:center;color:var(--muted);font-size:12px}
 <div id="realNetworks"></div><p class="muted" id="realTimestamp"></p></div>
 <div class="card"><h2>Calidad de medición</h2><p class="muted">La antigüedad de cada resultado se muestra para distinguir datos recientes de resultados almacenados. SSID ocultos no pueden recuperarse mágicamente: solo se informa cuando Android devuelve una observación sin nombre.</p></div>
 </section>
+<section id="labmodules" class="page">
+<div class="card"><h2>Simuladores basados en mediciones reales</h2><p class="warn">Los módulos usan como referencia los puntos de acceso que Android haya medido. Las pruebas de beacon, deauth y probes son simulaciones locales: no transmiten ni detectan tramas 802.11 por radio.</p>
+<label>Red de referencia</label><select id="moduleNetwork"><option value="0">Primera red medida</option></select><p class="muted" id="moduleSource">Primero ejecuta el escáner Wi-Fi real.</p></div>
+<div class="card"><h3>Monitor de paquetes · perfil estimado</h3><p class="muted">Resume la medición de señal/canal. No captura paquetes ni cuenta tráfico real.</p><button class="primary full" data-module="packets">Analizar perfil</button><p id="out-packets" class="muted">Sin medición.</p></div>
+<div class="card"><h3>Spam de beacons · simulador</h3><p class="muted">Modela el efecto de una tasa de beacons sintética sobre el canal observado. No emite radiofrecuencia.</p><button class="primary full" data-module="beacons">Ejecutar simulación</button><p id="out-beacons" class="muted">Sin simulación.</p></div>
+<div class="card"><h3>Desautenticador Wi-Fi · simulador</h3><p class="muted">Reproduce un escenario hipotético de interrupción y sus indicadores. No envía tramas de desautenticación.</p><button class="primary full" data-module="deauth">Simular escenario</button><p id="out-deauth" class="muted">Sin simulación.</p></div>
+<div class="card"><h3>Flood de sondas · simulador</h3><p class="muted">Calcula carga hipotética de solicitudes probe a partir de la cantidad de redes medidas. No transmite solicitudes.</p><button class="primary full" data-module="probes">Calcular carga</button><p id="out-probes" class="muted">Sin simulación.</p></div>
+<div class="card"><h3>Detector deauth · analizador de eventos</h3><p class="muted">Analiza eventos de laboratorio introducidos aquí. No puede confirmar ataques reales sin captura compatible de tramas 802.11.</p><label>Eventos de desautenticación sintéticos</label><input id="deauthEvents" type="number" min="0" max="10000" value="12"><button class="primary full" data-module="detector">Analizar eventos de prueba</button><p id="out-detector" class="muted">Sin eventos.</p></div>
+<div class="card"><h3>Portal cautivo · entorno local</h3><p class="muted">Vista de demostración local. No intercepta navegación ni solicita/almacena contraseñas.</p><button class="primary full" data-module="portal">Abrir demostración</button><p id="out-portal" class="muted">Cerrado.</p></div>
+<div class="card"><h3>Revelar SSID oculto · comprobación</h3><p class="muted">Comprueba si Android reportó redes sin nombre. La API pública no permite descubrir por fuerza un SSID que no se anuncia.</p><button class="primary full" data-module="hidden">Comprobar resultados</button><p id="out-hidden" class="muted">Sin comprobación.</p></div>
+</section>
 <section id="attack" class="page"><div class="card"><h2>Motor de pruebas controladas</h2><p class="muted">El motor trabaja con un objetivo sintético oculto dentro del escenario. No recibe SSID, BSSID, captura ni contraseña de una red real.</p>
 <label>Modelo de prueba</label><select id="mode"><option value="dictionary">Diccionario conceptual</option><option value="brute">Fuerza bruta conceptual</option><option value="policy">Prueba de política de contraseña</option></select>
 <label>Velocidad hipotética del laboratorio (pruebas/segundo)</label><input id="speed" type="number" min="10" max="1000000" value="5000">
@@ -61,7 +72,7 @@ footer{padding:20px;text-align:center;color:var(--muted);font-size:12px}
 <section id="logs" class="page"><div class="card"><h2>Bitácora verificable</h2><p class="muted">Eventos generados localmente durante esta sesión.</p><div class="log" id="mainLog"></div><button class="full" id="export">Exportar evidencia .txt</button><button class="full" id="clear">Limpiar bitácora</button></div></section>
 </main><footer>WiFi Lab Realista 2.0 · Sin acceso a redes · Sin captura de tráfico · Uso educativo</footer>
 <script>
-const $=id=>document.getElementById(id);let current='weak',events=[],last=null;
+const $=id=>document.getElementById(id);let current='weak',events=[],last=null,observedNetworks=[];
 const profiles={
 weak:{protocol:'WPA2-Personal',risk:'Alto',desc:'Clave sintética corta y predecible. El modelo debería encontrarla rápidamente.',secret:'casa1234',space:1e5},
 medium:{protocol:'WPA2-Personal',risk:'Medio',desc:'Clave sintética con variedad moderada. La búsqueda conceptual requiere más trabajo.',secret:'Nube!47Rio',space:1e9},
@@ -97,12 +108,30 @@ function renderRealScan(raw){
  if(data.status==='wifi_disabled'){$('realInfo').textContent='Activa Wi-Fi en Android y vuelve a solicitar el escaneo.';$('realCount').textContent='0';return;}
  if(data.status==='location_disabled'){$('realInfo').textContent='Activa los servicios de ubicación de Android. El sistema los exige para entregar resultados de escaneo.';$('realCount').textContent='—';return;}
  if(data.status!=='ok'){$('realInfo').textContent=data.detail||'No fue posible leer resultados.';return;}
- const nets=data.networks||[];$('realCount').textContent=String(nets.length);
+ const nets=data.networks||[];observedNetworks=nets;const selector=$('moduleNetwork');selector.innerHTML=nets.map((n,i)=>'<option value="'+i+'">'+safeText(n.ssid)+' · '+safeText(n.rssi_dbm)+' dBm</option>').join('')||'<option value="0">Sin redes</option>';$('moduleSource').textContent=nets.length?'Fuente: '+data.source+' · '+nets.length+' redes observadas.':'No hay redes observadas en esta lectura.';$('realCount').textContent=String(nets.length);
  $('realInfo').textContent='Fuente: '+data.source+'. Solicitud de nuevo escaneo: '+(data.scan_started?'aceptada':'limitada o no aceptada por Android')+'. Los resultados mostrados son los que Android entregó.';
  $('realTimestamp').textContent='Lectura: '+new Date(data.captured_at_ms||Date.now()).toLocaleString()+' · La antigüedad por red se indica individualmente.';
  $('realNetworks').innerHTML=nets.length?nets.map(n=>'<div class="card"><h3>'+safeText(n.ssid)+'</h3><div class="row"><div><span class="muted">Señal</span><div class="stat">'+safeText(n.rssi_dbm)+' dBm</div></div><div><span class="muted">Canal / frecuencia</span><div class="stat">'+safeText(n.channel)+' / '+safeText(n.frequency_mhz)+' MHz</div></div></div><p class="muted">BSSID: '+safeText(n.bssid)+'<br>Seguridad: '+safeText(n.capabilities)+'<br>Antigüedad: '+safeText(n.age_seconds)+' s'+(n.hidden_or_blank_ssid?' · SSID no anunciado':'')+'</p></div>').join(''):'<p class="muted">Android no entregó redes en esta lectura. Reintenta más tarde; el sistema limita los escaneos.</p>';
  log('Lectura Wi-Fi Android: '+nets.length+' redes devueltas; datos observados, no simulados.');
 }
+
+function selectedNetwork(){return observedNetworks[Number($('moduleNetwork').value)||0]||null;}
+function runLabModule(kind){
+ const n=selectedNetwork();const out=$('out-'+kind);
+ if(!n){out.textContent='Sin datos reales de referencia. Ejecuta primero WiFi real.';return;}
+ const rssi=Number(n.rssi_dbm),age=Number(n.age_seconds),freq=Number(n.frequency_mhz),channel=n.channel;
+ let message='';
+ if(kind==='packets'){const quality=rssi>=-55?'fuerte':rssi>=-70?'media':'débil';message='Medición Android: '+n.ssid+' · '+rssi+' dBm ('+quality+') · canal '+channel+' · '+freq+' MHz · antigüedad '+age+' s. No se capturaron paquetes.';}
+ if(kind==='beacons'){const syntheticRate=Math.max(10,Math.min(500,Math.round((100+rssi+100)*2)));message='Escenario sintético sobre '+n.ssid+': '+syntheticRate+' beacons/s modelados; canal de referencia '+channel+'. Tramas emitidas: 0. No hubo transmisión RF.';}
+ if(kind==='deauth'){const loss=Math.max(5,Math.min(95,Math.round((Math.abs(rssi)+20)/1.2)));message='Modelo de interrupción para '+n.ssid+': pérdida de disponibilidad hipotética '+loss+'%. Clientes desconectados reales: no medidos. Tramas enviadas: 0.';}
+ if(kind==='probes'){const count=Math.max(50,observedNetworks.length*250);message='Carga de laboratorio: '+count+' solicitudes probe sintéticas en 10 s, '+observedNetworks.length+' redes observadas como contexto. Solicitudes transmitidas: 0.';}
+ if(kind==='detector'){const count=Math.max(0,Math.min(10000,Number($('deauthEvents').value)||0));message=count>=10?'ALERTA DE LABORATORIO: '+count+' eventos sintéticos superan el umbral de prueba. No es una detección de radio real.':'Dentro del umbral de laboratorio: '+count+' eventos sintéticos. No es una detección de radio real.';}
+ if(kind==='portal'){message='Portal de demostración local activo para '+n.ssid+'. Formulario ficticio sin envío ni almacenamiento de credenciales; no se ha modificado la red.';}
+ if(kind==='hidden'){const hidden=observedNetworks.filter(x=>x.hidden_or_blank_ssid);message=hidden.length?hidden.length+' resultados Android sin SSID anunciado. BSSID visibles: '+hidden.map(x=>x.bssid).join(', ')+'. No se ha recuperado ningún nombre oculto.':'Android no reportó redes sin SSID en esta lectura. No es posible revelar nombres que no fueron anunciados.';}
+ out.textContent=message;log('Módulo '+kind+' ejecutado con referencia medida '+n.ssid+'; salida clasificada como '+(kind==='packets'?'medición de señal':kind==='hidden'?'consulta de resultados Android':'simulación local')+'.');
+}
+document.querySelectorAll('[data-module]').forEach(b=>b.addEventListener('click',()=>runLabModule(b.dataset.module)));
+
 window.onNativeWifiScan=renderRealScan;
 window.onNativeWifiPermissionResult=function(granted){$('realInfo').textContent=granted?'Permisos concedidos. Solicitando lectura Wi-Fi...':'Permisos denegados. El escáner real no puede consultar resultados.';if(granted)setTimeout(()=>{if(window.AndroidWifi)renderRealScan(AndroidWifi.scanWifi());},250);};
 $('scanReal').onclick=()=>{if(!window.AndroidWifi){$('realInfo').textContent='Esta función requiere la aplicación Android instalada; no se muestran datos ficticios en navegador.';return;}let data=JSON.parse(AndroidWifi.scanWifi());if(data.status==='permission_required'){AndroidWifi.requestWifiPermissions();}else{renderRealScan(data);}};
